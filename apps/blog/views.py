@@ -115,6 +115,33 @@ class ArticleViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = self.get_serializer(articles, many=True)
         return Response(serializer.data)
 
+    @action(detail=True, methods=['get'])
+    def related(self, request, slug=None):
+        """Get related articles based on category and tags."""
+        article = self.get_object()
+        
+        # Get articles with same category or tags, excluding current article
+        related = self.get_queryset().exclude(pk=article.pk)
+        
+        # Filter by category if exists
+        if article.category:
+            related = related.filter(category=article.category)
+        
+        # Also filter by tags if category filter doesn't return enough
+        if article.tags.exists():
+            tag_ids = article.tags.values_list('id', flat=True)
+            related = related.filter(tags__in=tag_ids).distinct()
+        
+        # Limit to 6 articles
+        related = related[:6]
+        
+        page = self.paginate_queryset(related)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(related, many=True)
+        return Response(serializer.data)
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet for Comment model."""

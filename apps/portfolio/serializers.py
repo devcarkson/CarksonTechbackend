@@ -67,6 +67,16 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
     og_image_url = serializers.SerializerMethodField()
     technologies_list = serializers.SerializerMethodField()
+    client = serializers.SerializerMethodField()
+    project_url = serializers.SerializerMethodField()
+    github_url = serializers.SerializerMethodField()
+    challenge = serializers.SerializerMethodField()
+    solution = serializers.SerializerMethodField()
+    results = serializers.SerializerMethodField()
+    start_date = serializers.SerializerMethodField()
+    end_date = serializers.SerializerMethodField()
+    title = serializers.SerializerMethodField()
+    featured_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Project
@@ -76,6 +86,8 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
             'contribution', 'live_url', 'github_url', 'is_featured', 'is_active',
             'completion_date', 'order', 'meta_title', 'meta_description',
             'og_image', 'og_image_url', 'created_at', 'updated_at',
+            'client', 'project_url', 'github_url', 'challenge', 'solution',
+            'results', 'start_date', 'end_date', 'title', 'featured_image_url',
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
@@ -93,6 +105,41 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
 
     def get_technologies_list(self, obj):
         return obj.get_technologies_list()
+
+    def get_client(self, obj):
+        return getattr(obj, 'client', '') or ''
+
+    def get_project_url(self, obj):
+        return getattr(obj, 'live_url', '') or ''
+
+    def get_github_url(self, obj):
+        return getattr(obj, 'github_url', '') or ''
+
+    def get_challenge(self, obj):
+        return getattr(obj, 'contribution', '') or ''
+
+    def get_solution(self, obj):
+        return ''
+
+    def get_results(self, obj):
+        return ''
+
+    def get_start_date(self, obj):
+        return None
+
+    def get_end_date(self, obj):
+        if obj.completion_date:
+            return obj.completion_date.isoformat()
+        return None
+
+    def get_title(self, obj):
+        return obj.name
+
+    def get_featured_image_url(self, obj):
+        if obj.image:
+            request = self.context.get('request')
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return None
 
 
 class IndustryCaseStudySerializer(serializers.ModelSerializer):
