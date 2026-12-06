@@ -14,6 +14,8 @@ from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
 from django.conf import settings
+from django.contrib.sessions.models import Session
+from django.utils import timezone
 
 from .serializers import (
     UserSerializer, LoginSerializer, RegisterSerializer,
@@ -195,3 +197,68 @@ class CustomTokenRefreshView(TokenRefreshView):
                 except Exception:
                     pass
         return response
+
+
+class DjangoSessionAuthView(APIView):
+    """Exchange Django session key for JWT tokens (for admin dashboard integration)."""
+    
+    permission_classes = [permissions.AllowAny]
+    
+    def post(self, request):
+        session_key = request.data.get('session_key')
+        
+        if not session_key:
+            return Response(
+                {'error': 'session_key is required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            session = Session.objects.get(session_key=session_key)
+        except Session.DoesNotExist:
+            return Response(
+                {'error': 'Invalid or expired session'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        # Check if session is expired
+        if session.expire_date < timezone.now():
+            session.delete()
+            return Response(
+                {'error': 'Session expired'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        # Decode session data
+        session_data = session.get_decoded()
+        user_id = session_data.get('_auth_user_id')
+        
+        if not user_id:
+            return Response(
+                {'error': 'No user associated with session'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'User not found'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        # Check if user is admin/staff
+        if not user.is_staff:
+            return Response(
+                {'error': 'User is not an admin'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Generate JWT tokens
+        refresh = RefreshToken.for_user(user)
+        
+        return Response({
+            'user': UserSerializer(user).data,
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        }, status=status.HTTP_200_OK)

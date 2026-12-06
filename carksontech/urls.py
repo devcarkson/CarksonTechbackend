@@ -25,6 +25,7 @@ urlpatterns = [
     path('api/v1/enquiries/', include('apps.enquiries.urls')),
     path('api/v1/blog/', include('apps.blog.urls')),
     path('api/v1/auth/', include('apps.authentication.urls')),
+    path('api/v1/chatbot/', include('apps.chatbot.urls')),
 
     # Health check
     path('api/v1/health/', include('apps.core.urls')),

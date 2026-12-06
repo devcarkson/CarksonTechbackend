@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'apps.enquiries',
     'apps.blog',
     'apps.authentication',
+    'apps.chatbot',
 ]
 
 MIDDLEWARE = [
@@ -221,8 +222,8 @@ SPECTACULAR_SETTINGS = {
 }
 
 # File Upload Settings
-FILE_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5MB
-DATA_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
 
 # Custom User Model
 AUTH_USER_MODEL = 'core.User'
@@ -276,3 +277,15 @@ LOGGING = {
         },
     },
 }
+
+# Chatbot Settings
+CHATBOT_AI_PROVIDER = os.environ.get('CHATBOT_AI_PROVIDER', 'openai')
+CHATBOT_AI_API_KEY = os.environ.get('CHATBOT_AI_API_KEY', '')
+CHATBOT_AI_MODEL = os.environ.get('CHATBOT_AI_MODEL', 'gpt-4o-mini')
+CHATBOT_AI_TEMPERATURE = float(os.environ.get('CHATBOT_AI_TEMPERATURE', '0.7'))
+CHATBOT_AI_MAX_TOKENS = int(os.environ.get('CHATBOT_AI_MAX_TOKENS', '500'))
+
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_ADMIN_CHAT_ID = os.environ.get('TELEGRAM_ADMIN_CHAT_ID', '')
+TELEGRAM_WEBHOOK_SECRET = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
+TELEGRAM_WEBHOOK_URL = os.environ.get('TELEGRAM_WEBHOOK_URL', '')

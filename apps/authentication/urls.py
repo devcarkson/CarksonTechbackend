@@ -8,7 +8,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     LoginView, LogoutView, RegisterView, MeView,
     PasswordResetView, PasswordResetConfirmView,
-    ChangePasswordView, CustomTokenRefreshView
+    ChangePasswordView, CustomTokenRefreshView, DjangoSessionAuthView
 )
 
 urlpatterns = [
@@ -20,4 +20,5 @@ urlpatterns = [
     path('password/reset/confirm/', PasswordResetConfirmView.as_view(), name='password-reset-confirm'),
     path('password/change/', ChangePasswordView.as_view(), name='password-change'),
     path('token/refresh/', CustomTokenRefreshView.as_view(), name='token-refresh'),
+    path('django-session-auth/', DjangoSessionAuthView.as_view(), name='django-session-auth'),
 ]
