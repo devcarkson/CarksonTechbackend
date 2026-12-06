@@ -330,7 +330,6 @@ UNFOLD = {
     ],
     'SHOW_HISTORY': True,
     'SHOW_VIEW_ON_SITE': True,
-    'ENVIRONMENT': 'apps.core.utils.environment_callback',
     'DASHBOARD_CALLBACK': 'apps.core.views.dashboard_callback',
     'LOGIN': {
         # 'image': '/static/logo/logo-horizontal-dark.webp',

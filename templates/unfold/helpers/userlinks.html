@@ -5,13 +5,15 @@
         {% include "unfold/helpers/label.html" with text=environment.0 type=environment.1 %}
     {% endif %}
 
-    <button type="button" id="support-chat-btn" 
-        class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-carkson-orange hover:bg-carkson-orange/90 rounded-lg transition-colors cursor-pointer"
-        title="Open Support Chat Dashboard"
-        data-url="{{ FRONTEND_URL }}/admin/chat?django_session={{ request.session.session_key }}">
+    <!-- DEBUG: FRONTEND_URL = {{ FRONTEND_URL }} -->
+    <a href="{{ FRONTEND_URL }}/admin/chat?django_session={{ request.session.session_key }}" 
+       target="_blank"
+       class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-carkson-orange hover:bg-carkson-orange/90 rounded-lg transition-colors cursor-pointer"
+       title="Open Support Chat Dashboard"
+       data-support-chat="true">
         <span class="material-symbols-outlined text-sm">chat</span>
         <span>Support Chat</span>
-    </button>
+    </a>
 
     {% action_list %}
 
@@ -19,44 +21,3 @@
         {{ nav_global_side }}
     {% endif %}
 </div>
-
-<script>
-(function() {
-    function initSupportChat() {
-        const btn = document.getElementById('support-chat-btn');
-        if (btn && !btn.dataset.listenerAdded) {
-            btn.dataset.listenerAdded = 'true';
-            btn.style.cursor = 'pointer';
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                const url = this.getAttribute('data-url');
-                if (url) {
-                    window.open(url, '_blank', 'noopener,noreferrer');
-                }
-            });
-        }
-    }
-    
-    // Try immediately
-    initSupportChat();
-    
-    // Also try on DOMContentLoaded
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initSupportChat);
-    }
-    
-    // Fallback: event delegation
-    document.addEventListener('click', function(e) {
-        const btn = e.target.closest('#support-chat-btn');
-        if (btn) {
-            e.preventDefault();
-            e.stopPropagation();
-            const url = btn.getAttribute('data-url');
-            if (url) {
-                window.open(url, '_blank', 'noopener,noreferrer');
-            }
-        }
-    });
-})();
-</script>
