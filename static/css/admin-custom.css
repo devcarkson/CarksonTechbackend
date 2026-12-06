@@ -1,0 +1,28 @@
+/* Custom Admin Styles - Logo Size */
+/* Force both light and dark logos to EXACT same dimensions */
+img[src="/static/logo/logo-horizontal.webp"],
+img[src="/static/logo/logo-horizontal-dark.webp"],
+img[src="/static/logo/logo-icon.webp"] {
+  height: 48px !important;
+  width: 160px !important;  /* Fixed width to match aspect ratio */
+  max-width: 160px !important;
+  object-fit: contain !important;
+}
+
+/* Also target with partial matches */
+img[src*="logo-horizontal.webp"],
+img[src*="logo-horizontal-dark.webp"],
+img[src*="logo-icon.webp"] {
+  height: 48px !important;
+  width: 160px !important;
+  max-width: 160px !important;
+  object-fit: contain !important;
+}
+
+/* Container link */
+a[href="/admin/"] {
+  height: 64px !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 160px !important;
+}

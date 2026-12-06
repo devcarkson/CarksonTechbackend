@@ -22,6 +22,9 @@ ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(','
 
 # Application definition
 INSTALLED_APPS = [
+    'unfold',
+    'unfold.contrib.filters',
+    'unfold.contrib.forms',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -71,6 +74,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.core.context_processors.frontend_url',
             ],
         },
     },
@@ -289,3 +293,187 @@ TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 TELEGRAM_ADMIN_CHAT_ID = os.environ.get('TELEGRAM_ADMIN_CHAT_ID', '')
 TELEGRAM_WEBHOOK_SECRET = os.environ.get('TELEGRAM_WEBHOOK_SECRET', '')
 TELEGRAM_WEBHOOK_URL = os.environ.get('TELEGRAM_WEBHOOK_URL', '')
+
+# Unfold Admin Configuration
+UNFOLD = {
+    'SITE_TITLE': 'CarksonTech',
+    'SITE_HEADER': 'CarksonTech Administration',
+    'SITE_SUBHEADER': 'CMS & Management',
+    'SITE_URL': '/',
+    'SITE_ICON': {
+        'light': '/static/logo/logo-icon.webp',
+        'dark': '/static/logo/logo-icon.webp',
+    },
+    'SITE_LOGO': {
+        'light': '/static/logo/logo-horizontal.webp',
+        'dark': '/static/logo/logo-horizontal-dark.webp',
+    },
+    'SITE_SYMBOL': 'code',
+    'SITE_FAVICONS': [
+        {
+            'rel': 'icon',
+            'type': 'image/webp',
+            'href': '/static/logo/logo-icon.webp',
+            'sizes': '32x32',
+        },
+        {
+            'rel': 'icon',
+            'type': 'image/svg+xml',
+            'href': '/static/logo/logo-icon.svg',
+            'sizes': 'any',
+        },
+        {
+            'rel': 'apple-touch-icon',
+            'href': '/static/logo/logo-icon.webp',
+            'sizes': '180x180',
+        },
+    ],
+    'SHOW_HISTORY': True,
+    'SHOW_VIEW_ON_SITE': True,
+    'ENVIRONMENT': 'apps.core.utils.environment_callback',
+    'DASHBOARD_CALLBACK': 'apps.core.views.dashboard_callback',
+    'LOGIN': {
+        # 'image': '/static/logo/logo-horizontal-dark.webp',
+        'redirect_after': '/admin/',
+    },
+    'STYLES': [
+        '/static/css/admin-custom.css',
+    ],
+    'SCRIPTS': [],
+    'COLORS': {
+        'primary': {
+            '50': '255 247 237',
+            '100': '255 237 213',
+            '200': '254 215 170',
+            '300': '253 186 116',
+            '400': '251 146 60',
+            '500': '249 115 22',
+            '600': '234 88 12',
+            '700': '194 65 12',
+            '800': '154 52 18',
+            '900': '124 45 18',
+            '950': '63 18 5',
+        },
+    },
+    'EXTENSIONS': {
+        'modeltranslation': {
+            'flags': {
+                'en': '🇬🇧',
+                'fr': '🇫🇷',
+                'de': '🇩🇪',
+            },
+        },
+    },
+    'TABS': [
+        {
+            'title': 'Support',
+            'items': [
+                {
+                    'title': 'Chat Dashboard',
+                    'icon': 'chat',
+                    'link': '/admin/chat/',
+                },
+            ],
+        },
+    ],
+    'SIDEBAR': {
+        'show_search': True,
+        'show_all_applications': True,
+        'navigation': [
+            {
+                'title': 'Navigation',
+                'separator': True,
+                'items': [
+                    {
+                        'title': 'Dashboard',
+                        'icon': 'dashboard',
+                        'link': '/admin/',
+                    },
+                ],
+            },
+            {
+                'title': 'Content Management',
+                'separator': True,
+                'items': [
+                    {
+                        'title': 'Company Info',
+                        'icon': 'business',
+                        'link': '/admin/company/companyinfo/',
+                    },
+                    {
+                        'title': 'Services',
+                        'icon': 'design_services',
+                        'link': '/admin/services/service/',
+                    },
+                    {
+                        'title': 'Portfolio',
+                        'icon': 'folder',
+                        'link': '/admin/portfolio/project/',
+                    },
+                    {
+                        'title': 'Products',
+                        'icon': 'inventory_2',
+                        'link': '/admin/products/product/',
+                    },
+                    {
+                        'title': 'Blog',
+                        'icon': 'article',
+                        'link': '/admin/blog/article/',
+                    },
+                    {
+                        'title': 'Values',
+                        'icon': 'favorite',
+                        'link': '/admin/company/value/',
+                    },
+                    {
+                        'title': 'Testimonials',
+                        'icon': 'format_quote',
+                        'link': '/admin/company/testimonial/',
+                    },
+                    {
+                        'title': 'Team',
+                        'icon': 'groups',
+                        'link': '/admin/company/teammember/',
+                    },
+                ],
+            },
+            {
+                'title': 'Communications',
+                'separator': True,
+                'items': [
+                    {
+                        'title': 'Enquiries',
+                        'icon': 'mail',
+                        'link': '/admin/enquiries/enquiry/',
+                    },
+                    {
+                        'title': 'Newsletter',
+                        'icon': 'email',
+                        'link': '/admin/enquiries/newslettersubscriber/',
+                    },
+                    {
+                        'title': 'Chatbot Conversations',
+                        'icon': 'chat',
+                        'link': '/admin/chatbot/conversation/',
+                    },
+                ],
+            },
+            {
+                'title': 'Authentication',
+                'separator': True,
+                'items': [
+                    {
+                        'title': 'Users',
+                        'icon': 'person',
+                        'link': '/admin/core/user/',
+                    },
+                    {
+                        'title': 'Groups',
+                        'icon': 'groups',
+                        'link': '/admin/auth/group/',
+                    },
+                ],
+            },
+        ],
+    },
+}

@@ -24,8 +24,92 @@ class AIService:
         self.temperature = getattr(settings, 'CHATBOT_AI_TEMPERATURE', 0.7)
         self.max_tokens = getattr(settings, 'CHATBOT_AI_MAX_TOKENS', 500)
 
+    def _get_dynamic_company_knowledge(self) -> str:
+        """Fetch actual website content from database models."""
+        knowledge_parts = []
+        
+        try:
+            # Company Info
+            from apps.company.models import CompanyInfo, TeamMember, Value, Testimonial
+            company = CompanyInfo.get_instance()
+            
+            if company.name:
+                knowledge_parts.append(f"COMPANY: {company.name}")
+            if company.tagline:
+                knowledge_parts.append(f"Tagline: {company.tagline}")
+            if company.description:
+                knowledge_parts.append(f"Description: {company.description}")
+            if company.mission:
+                knowledge_parts.append(f"Mission: {company.mission}")
+            if company.vision:
+                knowledge_parts.append(f"Vision: {company.vision}")
+            if company.founded_year:
+                knowledge_parts.append(f"Founded: {company.founded_year}")
+            if company.email:
+                knowledge_parts.append(f"Email: {company.email}")
+            if company.phone:
+                knowledge_parts.append(f"Phone: {company.phone}")
+            if company.address:
+                knowledge_parts.append(f"Address: {company.address}, {company.city}, {company.country} {company.postal_code}")
+            
+            # Team Members
+            team = TeamMember.objects.filter(is_active=True).order_by('order')[:10]
+            if team.exists():
+                team_info = []
+                for member in team:
+                    team_info.append(f"  - {member.name}: {member.title} ({member.get_role_display()})")
+                knowledge_parts.append("TEAM MEMBERS:\n" + "\n".join(team_info))
+            
+            # Company Values
+            values = Value.objects.filter(is_active=True).order_by('order')
+            if values.exists():
+                values_info = [f"  - {v.title}: {v.description}" for v in values]
+                knowledge_parts.append("COMPANY VALUES:\n" + "\n".join(values_info))
+            
+            # Featured Testimonials
+            testimonials = Testimonial.objects.filter(is_active=True, is_featured=True).order_by('order')[:3]
+            if testimonials.exists():
+                test_info = [f"  - {t.client_name} ({t.client_title} at {t.client_company}): \"{t.content[:200]}\"" for t in testimonials]
+                knowledge_parts.append("TESTIMONIALS:\n" + "\n".join(test_info))
+                
+        except Exception as e:
+            logger.warning(f"Could not fetch company info: {e}")
+        
+        try:
+            # Services
+            from apps.services.models import Service, ServiceCategory
+            services = Service.objects.filter(is_active=True).select_related('category').order_by('order')
+            if services.exists():
+                service_info = []
+                for svc in services:
+                    cats = svc.category.name if svc.category else "General"
+                    caps = list(svc.capabilities.filter(is_active=True).values_list('name', flat=True)[:3])
+                    feats = list(svc.features.filter(is_active=True).values_list('name', flat=True)[:3])
+                    cap_str = f" | Capabilities: {', '.join(caps)}" if caps else ""
+                    feat_str = f" | Features: {', '.join(feats)}" if feats else ""
+                    service_info.append(f"  - {svc.name} ({cats}): {svc.short_description}{cap_str}{feat_str}")
+                knowledge_parts.append("SERVICES:\n" + "\n".join(service_info))
+        except Exception as e:
+            logger.warning(f"Could not fetch services: {e}")
+        
+        try:
+            # Products
+            from apps.products.models import Product, ProductCategory
+            products = Product.objects.filter(is_active=True).select_related('category').order_by('-is_featured', 'order')
+            if products.exists():
+                product_info = []
+                for prod in products:
+                    cats = prod.category.name if prod.category else "General"
+                    pricing = f" | Pricing: {prod.pricing}" if prod.pricing else ""
+                    product_info.append(f"  - {prod.name} ({cats}): {prod.short_description}{pricing}")
+                knowledge_parts.append("PRODUCTS:\n" + "\n".join(product_info))
+        except Exception as e:
+            logger.warning(f"Could not fetch products: {e}")
+        
+        return "\n\n".join(knowledge_parts) if knowledge_parts else ""
+
     def _get_system_prompt(self) -> str:
-        """Get the system prompt with company knowledge."""
+        """Get the system prompt with dynamic company knowledge."""
         from apps.chatbot.models import ChatbotSettings
         chatbot_settings = ChatbotSettings.get_instance()
 
@@ -34,12 +118,27 @@ class AIService:
             "a technology company. Answer questions about our services, "
             "products, and general enquiries. Be professional, friendly, "
             "and concise. If you cannot answer a question confidently, "
-            "offer to connect the visitor with a human support agent."
+            "offer to connect the visitor with a human support agent.\n\n"
+            "FORMAT YOUR RESPONSES USING MARKDOWN:\n"
+            "- Use **bold** for key terms, service names, and important info\n"
+            "- Use bullet points (•) for lists of services, features, or options\n"
+            "- Use numbered lists for step-by-step processes\n"
+            "- Use `inline code` for technical terms, pricing, or specific values\n"
+            "- Use **headings** (##) for major sections in longer responses\n"
+            "- Keep paragraphs short (2-3 sentences max)\n"
+            "- Add a friendly closing line when appropriate\n"
+            "- Never use raw HTML, only standard Markdown"
         )
 
+        # Get dynamic website content
+        dynamic_knowledge = self._get_dynamic_company_knowledge()
+        
         company_knowledge = chatbot_settings.company_knowledge
         if company_knowledge:
-            base_prompt += f"\n\nCompany Information:\n{company_knowledge}"
+            base_prompt += f"\n\nAdditional Company Information (from settings):\n{company_knowledge}"
+        
+        if dynamic_knowledge:
+            base_prompt += f"\n\n=== LIVE WEBSITE CONTENT (USE THIS FOR ACCURATE ANSWERS) ===\n{dynamic_knowledge}"
 
         return base_prompt
 
