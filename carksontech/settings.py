@@ -300,10 +300,10 @@ TELEGRAM_WEBHOOK_URL = os.environ.get('TELEGRAM_WEBHOOK_URL', '')
 
 # Unfold Admin Configuration
 UNFOLD = {
-    'SITE_TITLE': 'CarksonTech',
+    'SITE_TITLE': 'CarksonTech Admin',
     'SITE_HEADER': 'CarksonTech Administration',
     'SITE_SUBHEADER': 'CMS & Management',
-    'SITE_URL': '/',
+    'SITE_URL': os.environ.get('FRONTEND_URL', 'http://localhost:5173'),
     'SITE_ICON': {
         'light': '/static/logo/logo-icon.webp',
         'dark': '/static/logo/logo-icon.webp',
