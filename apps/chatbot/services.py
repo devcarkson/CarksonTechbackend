@@ -304,12 +304,23 @@ class HumanHandoverService:
     
     def __init__(self):
         self.support_email = getattr(settings, 'SUPPORT_EMAIL', '')
+        self.admin_email = getattr(settings, 'ADMIN_EMAIL', '')
         self.from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', '')
+        self.frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
         self.admin_url = getattr(settings, 'ADMIN_URL', '')
         
     def is_configured(self) -> bool:
         """Check if email is configured."""
-        return bool(self.support_email)
+        return bool(self.support_email or self.admin_email)
+    
+    def _get_recipient_list(self) -> List[str]:
+        """Get list of recipient emails."""
+        recipients = []
+        if self.support_email:
+            recipients.append(self.support_email)
+        if self.admin_email and self.admin_email not in recipients:
+            recipients.append(self.admin_email)
+        return recipients
     
     def notify_human_support_request(
         self,
@@ -324,8 +335,25 @@ class HumanHandoverService:
             logger.warning("Support email not configured, skipping notification")
             return False
         
-        # Build conversation history text
-        history_text = ""
+        # Build conversation history HTML
+        history_rows = ""
+        for msg in conversation_history[-10:]:
+            role_label = {
+                'user': 'Visitor',
+                'assistant': 'AI Assistant',
+                'human_agent': 'Human Agent',
+                'system': 'System'
+            }.get(msg['role'], msg['role'])
+            content = msg['content'][:500].replace('\n', '<br>')
+            history_rows += f"""
+            <tr>
+                <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;"><strong style="color: #ED9B40;">{role_label}:</strong></td>
+                <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0;">{content}</td>
+            </tr>
+            """
+        
+        # Build plain text history
+        history_plain = ""
         for msg in conversation_history[-10:]:
             role_label = {
                 'user': 'Visitor',
@@ -334,23 +362,36 @@ class HumanHandoverService:
                 'system': 'System'
             }.get(msg['role'], msg['role'])
             content = msg['content'][:500]
-            history_text += f"{role_label}: {content}\n\n"
+            history_plain += f"{role_label}: {content}\n\n"
         
-        # Build visitor info
+        # Build visitor info HTML
+        info_items = ""
+        if visitor_info.get('ip'):
+            info_items += f"<li><strong>IP:</strong> {visitor_info['ip']}</li>"
+        if visitor_info.get('referrer'):
+            info_items += f"<li><strong>Referrer:</strong> {visitor_info['referrer']}</li>"
+        if visitor_info.get('user_agent'):
+            info_items += f"<li><strong>User Agent:</strong> {visitor_info['user_agent'][:200]}</li>"
+        if not info_items:
+            info_items = "<li>No additional info</li>"
+
+        # Build visitor info plain text
         info_lines = []
         if visitor_info.get('ip'):
             info_lines.append(f"IP: {visitor_info['ip']}")
         if visitor_info.get('referrer'):
             info_lines.append(f"Referrer: {visitor_info['referrer']}")
         if visitor_info.get('user_agent'):
-            ua = visitor_info['user_agent'][:200]
-            info_lines.append(f"User Agent: {ua}")
+            info_lines.append(f"User Agent: {visitor_info['user_agent'][:200]}")
+        info_plain = "\n".join(info_lines) if info_lines else "No additional info"
         
-        info_text = "\n".join(info_lines) if info_lines else "No additional info"
+        # Build admin dashboard link
+        admin_chat_url = f"{self.frontend_url.rstrip('/')}/admin/chat"
         
         subject = f"New Human Support Request - {conversation_id[:8]}"
         
-        body = f"""
+        # Plain text body
+        text_body = f"""
 New Human Support Request
 
 Conversation ID: {conversation_id}
@@ -360,26 +401,129 @@ Visitor's Latest Message:
 {visitor_message}
 
 Conversation History:
-{history_text or 'No previous messages'}
+{history_plain or 'No previous messages'}
 
 Visitor Info:
-{info_text}
+{info_plain}
 
-Admin Dashboard: {self.admin_url}/chatbot/conversation/{conversation_id}/
-
----
 Reply to this email or visit the admin dashboard to respond.
         """
         
+        # HTML body with branding
+        html_body = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; background-color: #f8fafc;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc;">
+        <tr>
+            <td align="center" style="padding: 20px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); overflow: hidden;">
+                    
+                    <!-- Header -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 30px 24px; text-align: center;">
+                            <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 700; letter-spacing: -0.025em;">CarksonTech</h1>
+                            <p style="margin: 4px 0 0; color: #94a3b8; font-size: 14px;">Technology. Innovation. Possibilities.</p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Title -->
+                    <tr>
+                        <td style="padding: 24px 24px 0 24px;">
+                            <h2 style="margin: 0 0 12px; color: #0f172a; font-size: 20px; font-weight: 600;">New Human Support Request</h2>
+                            <p style="margin: 0; color: #64748b; font-size: 14px;">A visitor has requested to speak with a human support agent.</p>
+                        </td>
+                    </tr>
+                    
+                    <!-- Conversation Info -->
+                    <tr>
+                        <td style="padding: 16px 24px; background-color: #f1f5f9;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td style="padding: 4px 0; color: #64748b; font-size: 13px;"><strong>Conversation ID:</strong></td>
+                                    <td style="padding: 4px 0; color: #0f172a; font-size: 13px; text-align: right;">{conversation_id[:8]}...</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px 0; color: #64748b; font-size: 13px;"><strong>Session ID:</strong></td>
+                                    <td style="padding: 4px 0; color: #0f172a; font-size: 13px; text-align: right;">{session_id}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    
+                    <!-- Latest Message -->
+                    <tr>
+                        <td style="padding: 24px 24px 0 24px;">
+                            <h3 style="margin: 0 0 8px; color: #0f172a; font-size: 16px; font-weight: 600;">Visitor's Latest Message</h3>
+                            <div style="background-color: #f8fafc; border-left: 4px solid #ED9B40; padding: 12px 16px; border-radius: 4px; font-size: 14px; color: #334155; margin: 0;">
+                                {visitor_message.replace('\n', '<br>')}
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <!-- Conversation History -->
+                    <tr>
+                        <td style="padding: 24px 24px 0 24px;">
+                            <h3 style="margin: 0 0 12px; color: #0f172a; font-size: 16px; font-weight: 600;">Conversation History</h3>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
+                                {history_rows or '<tr><td style="padding: 8px 12px; color: #94a3b8; font-style: italic;">No previous messages</td></tr>'}
+                            </table>
+                        </td>
+                    </tr>
+                    
+                    <!-- Visitor Info -->
+                    <tr>
+                        <td style="padding: 24px; background-color: #f1f5f9;">
+                            <h3 style="margin: 0 0 12px; color: #0f172a; font-size: 16px; font-weight: 600;">Visitor Information</h3>
+                            <ul style="margin: 0; padding-left: 20px; color: #334155; font-size: 14px;">
+                                {info_items}
+                            </ul>
+                        </td>
+                    </tr>
+                    
+                    <!-- Action Buttons -->
+                    <tr>
+                        <td style="padding: 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{admin_chat_url}" style="display: inline-block; background-color: #ED9B40; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; font-size: 14px;">Open Chat Dashboard</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 24px; border-top: 1px solid #e2e8f0; text-align: center;">
+                            <p style="margin: 0 0 8px; color: #64748b; font-size: 12px;">Reply to this email or visit the admin dashboard to respond.</p>
+                            <p style="margin: 0; color: #94a3b8; font-size: 11px;">CarksonTech &middot; {self.from_email}</p>
+                        </td>
+                    </tr>
+                    
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+        """
+        
         try:
-            from django.core.mail import send_mail
-            send_mail(
+            from django.core.mail import EmailMultiAlternatives
+            msg = EmailMultiAlternatives(
                 subject=subject,
-                message=body,
+                body=text_body,
                 from_email=self.from_email,
-                recipient_list=[self.support_email],
-                fail_silently=False,
+                to=self._get_recipient_list(),
             )
+            msg.attach_alternative(html_body, "text/html")
+            msg.send(fail_silently=True)
             logger.info(f"Human support email sent for conversation {conversation_id}")
             return True
         except Exception as e:
